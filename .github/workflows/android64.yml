@@ -33,7 +33,7 @@ jobs:
         uses: geode-sdk/build-geode-mod@dce36b35e1c3d9d8af92347760b12eba3caf4004
         with:
           sdk: "6.2.0"
-          cli: "4.0.2"
+          cli: "v4.0.2"
           target: Android64
           android-ndk-version: "29.0.14206865"
           android-min-sdk: "23"
