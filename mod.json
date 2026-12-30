@@ -1,8 +1,8 @@
 {
-	"geode": "4.0.1",
+	"geode": "6.2.0"
 	"gd": {
 		"win": "2.2074",
-		"android": "2.2074"
+		"android": "2.2091"
 	},
 	"id": "sabe.trailfix",
 	"name": "TrailFix",
