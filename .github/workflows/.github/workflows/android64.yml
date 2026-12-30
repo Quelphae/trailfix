@@ -1,0 +1,72 @@
+name: Build TrailFix for Android64
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "**"
+
+permissions:
+  contents: read
+
+jobs:
+  build-android64:
+    name: Build Android64 (ARM64)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out TrailFix
+        uses: actions/checkout@v4
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK
+        run: |
+          sdkmanager --install "ndk;29.0.14206865"
+          test -f "$ANDROID_HOME/ndk/29.0.14206865/build/cmake/android.toolchain.cmake"
+
+      - name: Build with Geode SDK 6.2.0
+        id: build
+        uses: geode-sdk/build-geode-mod@dce36b35e1c3d9d8af92347760b12eba3caf4004
+        with:
+          sdk: "6.2.0"
+          cli: "4.0.2"
+          target: Android64
+          android-ndk-version: "29.0.14206865"
+          android-min-sdk: "23"
+
+      - name: Verify packaged mod
+        shell: bash
+        env:
+          BUILD_OUTPUT: ${{ steps.build.outputs.build-output }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          packages=("$BUILD_OUTPUT"/*.geode)
+          if [ "${#packages[@]}" -ne 1 ]; then
+            echo "Expected exactly one .geode package in $BUILD_OUTPUT; found ${#packages[@]}" >&2
+            exit 1
+          fi
+
+          package="${packages[0]}"
+          unzip -Z1 "$package" | grep -Fx 'sabe.trailfix.android64.so'
+          unzip -p "$package" mod.json > "$RUNNER_TEMP/mod.json"
+          jq -e '
+            .id == "sabe.trailfix" and
+            .geode == "6.2.0" and
+            .gd.android == "2.2091"
+          ' "$RUNNER_TEMP/mod.json"
+
+          unzip -p "$package" sabe.trailfix.android64.so > "$RUNNER_TEMP/sabe.trailfix.android64.so"
+          file "$RUNNER_TEMP/sabe.trailfix.android64.so"
+          readelf -h "$RUNNER_TEMP/sabe.trailfix.android64.so" | grep -q 'Class:.*ELF64'
+          readelf -h "$RUNNER_TEMP/sabe.trailfix.android64.so" | grep -q 'Machine:.*AArch64'
+
+      - name: Upload installable Geode package
+        uses: actions/upload-artifact@v4
+        with:
+          name: TrailFix-Android64-GD-2.2091
+          path: ${{ steps.build.outputs.build-output }}/*.geode
+          if-no-files-found: error
+          retention-days: 30
